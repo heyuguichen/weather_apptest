@@ -1,11 +1,11 @@
 # 天气 Weather App
 
-一款简洁美观的 Android 天气应用，基于 Jetpack Compose 构建，数据来源 [wttr.in](https://wttr.in/) 免费天气 API。
+一款简洁美观的 Android 天气应用，基于 Jetpack Compose 构建，数据来源 [wttr.in](https://wttr.in/) + [Open-Meteo](https://open-meteo.com/) 免费天气 API。
 
 ## ✨ 功能特性
 
 - 🌤 **实时天气**：温度、体感温度、湿度、风速、风向一目了然
-- 📅 **未来预报**：未来 3 天预报 + 今天逐小时预报，可左右滑动查看
+- 📅 **未来预报**：未来 7 天预报 + 今天逐小时预报，可左右滑动查看
 - 🏙 **多城市管理**：添加、切换、删除多个城市，列表式选择
 - 📍 **自动定位**：一键定位当前城市并加载天气
 - 🎨 **天气图标**：图标随天气状况自动切换（晴 / 多云 / 阴 / 雾 / 雨 / 雪 / 雷等）
@@ -20,7 +20,7 @@
 - **UI**：Jetpack Compose + Material 3
 - **架构**：MVVM（ViewModel + StateFlow 单向数据流）
 - **网络**：Retrofit + OkHttp + Gson
-- **数据源**：[wttr.in](https://wttr.in/) 免费天气 API
+- **数据源**：[wttr.in](https://wttr.in/)（实时天气、逐小时）+ [Open-Meteo](https://open-meteo.com/)（未来 7 天预报）
 
 ## 🚀 快速开始
 
