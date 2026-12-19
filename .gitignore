@@ -1,0 +1,23 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# 临时生成的素材文件（图标/预览图）
+_check*.png
+_cmp_*.png
+_preview_*.png
+_ref_*.jpg
+_final_*.png
+*.miora

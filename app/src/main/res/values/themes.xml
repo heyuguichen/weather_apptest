@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 宿主主题：支持深色模式，无 ActionBar（由 Compose 提供界面） -->
+    <style name="Theme.Teest" parent="Theme.Material3.DayNight.NoActionBar" />
+
+</resources>

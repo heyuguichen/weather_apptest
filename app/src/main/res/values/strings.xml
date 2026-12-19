@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">天气</string>
+    <string name="widget_description">在桌面显示当前城市的天气</string>
+</resources>
