@@ -62,7 +62,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         loadWeather(current)
     }
 
-    /** 加载指定城市天气（失败自动重试一次，减少偶发网络抖动导致的失败） */
+    /** 加载指定城市天气（先显示缓存秒开，再联网刷新；失败自动重试一次） */
     fun loadWeather(city: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
@@ -71,6 +71,14 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 currentCity = city
             )
             cityStore.setCurrentCity(city)
+
+            // 先尝试用缓存秒开（若存在），避免白屏等待
+            val cached = repository.readCache(city)
+            if (cached != null) {
+                _uiState.value = _uiState.value.copy(
+                    weather = cached
+                )
+            }
 
             var lastError: Exception? = null
             // 最多尝试 2 次（首次 + 重试 1 次）
@@ -94,10 +102,15 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
 
-            _uiState.value = _uiState.value.copy(
-                isLoading = false,
-                error = "查询失败：${lastError?.message ?: "请检查网络连接"}"
-            )
+            // 联网失败：若有缓存则保留缓存数据，仅在无缓存时提示错误
+            if (cached != null) {
+                _uiState.value = _uiState.value.copy(isLoading = false)
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = "查询失败：${lastError?.message ?: "请检查网络连接"}"
+                )
+            }
         }
     }
 

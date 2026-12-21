@@ -52,6 +52,8 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
@@ -597,15 +599,35 @@ private fun WeatherContent(weather: WeatherInfo, onRefresh: () -> Unit) {
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // 详情网格（带图标）
-                Row(
+                // 详情网格（带图标，两行三列）
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    WeatherDetailItem(Icons.Filled.Thermostat, "体感", "${weather.feelsLike}°")
-                    WeatherDetailItem(Icons.Filled.WaterDrop, "湿度", "${weather.humidity}%")
-                    WeatherDetailItem(Icons.Filled.Air, "风速", "${weather.windSpeed}公里/时")
-                    WeatherDetailItem(Icons.Filled.Explore, "风向", weather.windDirection)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        WeatherDetailItem(Icons.Filled.Thermostat, "体感", "${weather.feelsLike}°")
+                        WeatherDetailItem(Icons.Filled.WaterDrop, "湿度", "${weather.humidity}%")
+                        WeatherDetailItem(Icons.Filled.Air, "风速", "${weather.windSpeed}公里/时")
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        WeatherDetailItem(Icons.Filled.Explore, "风向", weather.windDirection)
+                        WeatherDetailItem(
+                            Icons.Filled.WbSunny,
+                            "紫外线",
+                            weather.uvIndex?.let { "$it（${WeatherIcon.uvLevelZh(it)}）" } ?: "--"
+                        )
+                        WeatherDetailItem(
+                            Icons.Filled.Eco,
+                            "空气",
+                            weather.airQuality?.let { "${it} ${WeatherIcon.airQualityZh(it)}" } ?: "--"
+                        )
+                    }
                 }
             }
         }
@@ -851,7 +873,7 @@ private fun DailyCard(day: DailyForecast) {
             Spacer(modifier = Modifier.height(8.dp))
             // 天气图标
             Image(
-                painter = painterResource(WeatherIcon.iconRes(day.weatherCode)),
+                painter = painterResource(WeatherIcon.iconResWmo(day.weatherCode)),
                 contentDescription = day.condition,
                 modifier = Modifier.size(40.dp)
             )

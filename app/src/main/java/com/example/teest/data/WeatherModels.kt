@@ -67,6 +67,8 @@ data class WeatherInfo(
     val windSpeed: String,      // 风速
     val windDirection: String,  // 风向
     val weatherCode: Int,       // 天气代码，用于选择图标（0=晴 等）
+    val uvIndex: String? = null,     // 紫外线指数，如 "3.7"；无数据为 null
+    val airQuality: Int? = null,     // 空气质量 AQI 指数（美国标准）；无数据为 null
     val forecast: List<DailyForecast> = emptyList(),  // 未来几天预报
     val hourly: List<HourlyForecast> = emptyList()    // 今天逐小时预报
 )

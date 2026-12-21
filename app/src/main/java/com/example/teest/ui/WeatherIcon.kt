@@ -84,6 +84,34 @@ object WeatherIcon {
     }
 
     /**
+     * 把 Open-Meteo 的 WMO 天气代码归一为语义类别。
+     * Open-Meteo 用的是 WMO(World Meteorological Organization) 标准代码，
+     * 与 wttr.in 的 WWO 三位数代码体系不同，需单独映射。
+     * 参考 WMO 4677 天气代码表：
+     * - 晴: 0, 1
+     * - 局部多云: 2
+     * - 阴: 3
+     * - 雾/雾凇: 45, 48
+     * - 毛毛雨: 51, 53, 55, 56, 57
+     * - 雨: 61, 63, 65, 66, 67, 80, 81, 82
+     * - 雪: 71, 73, 75, 77, 85, 86
+     * - 雷暴: 95, 96, 99
+     */
+    private fun categorizeWmo(code: Int): Int = when (code) {
+        0, 1 -> CATE_SUNNY
+        2 -> CATE_PARTLY
+        3 -> CATE_OVERCAST
+        45, 48 -> CATE_FOG
+        51, 53, 55, 56, 57 -> CATE_RAIN          // 毛毛雨
+        61, 63, 65, 66, 67 -> CATE_RAIN          // 雨
+        71, 73, 75, 77 -> CATE_SNOW              // 雪
+        80, 81, 82 -> CATE_RAIN                  // 阵雨
+        85, 86 -> CATE_SNOW                      // 阵雪
+        95, 96, 99 -> CATE_THUNDER               // 雷暴
+        else -> CATE_OVERCAST                    // 未知兜底
+    }
+
+    /**
      * 根据天气代码返回对应的天气图标图片资源 id（drawable）。
      * 用于替换 emoji，展示随天气自动切换的卡通图标。
      */
@@ -98,6 +126,38 @@ object WeatherIcon {
         CATE_WIND -> R.drawable.weather_icon_wind          // 风/风暴
         CATE_THUNDER -> R.drawable.weather_icon_thunder    // 雷阵雨
         else -> R.drawable.weather_icon_unknown            // 兜底
+    }
+
+    /**
+     * 根据 WMO 天气代码（Open-Meteo）返回图标资源 id。
+     * 内部把 WMO 归一为语义类别后复用现有图标。
+     */
+    @DrawableRes
+    fun iconResWmo(code: Int): Int = when (categorizeWmo(code)) {
+        CATE_SUNNY -> R.drawable.weather_icon_cloudy
+        CATE_PARTLY -> R.drawable.weather_icon_cloudy
+        CATE_OVERCAST -> R.drawable.weather_icon_overcast
+        CATE_FOG -> R.drawable.weather_icon_fog
+        CATE_RAIN -> R.drawable.weather_icon_rain
+        CATE_SNOW -> R.drawable.weather_icon_snow
+        CATE_WIND -> R.drawable.weather_icon_wind
+        CATE_THUNDER -> R.drawable.weather_icon_thunder
+        else -> R.drawable.weather_icon_unknown
+    }
+
+    /**
+     * 根据 WMO 天气代码（Open-Meteo）返回中文天气状况描述。
+     */
+    fun conditionZhWmo(code: Int): String = when (categorizeWmo(code)) {
+        CATE_SUNNY -> "晴"
+        CATE_PARTLY -> "多云"
+        CATE_OVERCAST -> "阴"
+        CATE_FOG -> "雾"
+        CATE_RAIN -> "雨"
+        CATE_SNOW -> "雪"
+        CATE_WIND -> "风"
+        CATE_THUNDER -> "雷阵雨"
+        else -> "未知"
     }
 
     /**
@@ -276,4 +336,37 @@ object WeatherIcon {
             blue = color.blue * factor,
             alpha = color.alpha
         )
+
+    /**
+     * 根据紫外线指数返回中文等级。
+     * 参考 WHO 标准：0-2 低 / 3-5 中等 / 6-7 高 / 8-10 很高 / 11+ 极高。
+     */
+    fun uvLevelZh(uvIndex: String?): String? {
+        if (uvIndex == null) return null
+        val uv = uvIndex.toDoubleOrNull() ?: return null
+        return when {
+            uv < 3 -> "弱"
+            uv < 6 -> "中等"
+            uv < 8 -> "强"
+            uv < 11 -> "很强"
+            else -> "极强"
+        }
+    }
+
+    /**
+     * 根据空气质量 AQI 指数（美国标准）返回中文等级。
+     * 参考 US EPA 标准：0-50 优 / 51-100 良 / 101-150 轻度污染 /
+     * 151-200 中度污染 / 201-300 重度污染 / 301+ 严重污染。
+     */
+    fun airQualityZh(aqi: Int?): String? {
+        if (aqi == null) return null
+        return when {
+            aqi <= 50 -> "优"
+            aqi <= 100 -> "良"
+            aqi <= 150 -> "轻度污染"
+            aqi <= 200 -> "中度污染"
+            aqi <= 300 -> "重度污染"
+            else -> "严重污染"
+        }
+    }
 }
