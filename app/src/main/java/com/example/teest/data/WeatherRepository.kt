@@ -67,6 +67,8 @@ class WeatherRepository(context: Context) {
                 geo.geocode(name, count, language, format)
             override suspend fun forecast(latitude: Double, longitude: Double, daily: String, forecastDays: Int, timezone: String) =
                 fc.forecast(latitude, longitude, daily, forecastDays, timezone)
+            override suspend fun hourly24h(latitude: Double, longitude: Double, hourly: String, forecastDays: Int, timezone: String) =
+                fc.hourly24h(latitude, longitude, hourly, forecastDays, timezone)
             override suspend fun currentIndices(latitude: Double, longitude: Double, current: String, timezone: String) =
                 fc.currentIndices(latitude, longitude, current, timezone)
             override suspend fun airQuality(latitude: Double, longitude: Double, current: String, timezone: String) =
@@ -86,7 +88,9 @@ class WeatherRepository(context: Context) {
         val forecast = loadForecast(area)
         val uvIndex = loadUvIndex(area)
         val airQuality = loadAirQuality(area)
-        val info = response.toWeatherInfo(city, forecast, uvIndex, airQuality)
+        val sunTimes = loadSunTimes(area)
+        val hourly24h = loadHourly24h(area)
+        val info = response.toWeatherInfo(city, forecast, uvIndex, airQuality, sunTimes, hourly24h)
         // 成功后缓存，供下次秒开 / 离线使用
         cache.save(info)
         info
@@ -115,6 +119,7 @@ class WeatherRepository(context: Context) {
             val codes = daily.weatherCode ?: emptyList()
             val maxT = daily.tempMax ?: emptyList()
             val minT = daily.tempMin ?: emptyList()
+            val precip = daily.precipProbMax ?: emptyList()
 
             times.mapIndexed { i, date ->
                 DailyForecast(
@@ -122,7 +127,8 @@ class WeatherRepository(context: Context) {
                     condition = WeatherIcon.conditionZhWmo(codes.getOrElse(i) { 0 }),
                     minTemp = formatTemp(minT.getOrElse(i) { 0.0 }),
                     maxTemp = formatTemp(maxT.getOrElse(i) { 0.0 }),
-                    weatherCode = codes.getOrElse(i) { 0 }
+                    weatherCode = codes.getOrElse(i) { 0 },
+                    precipProb = precip.getOrNull(i)
                 )
             }
         }.getOrDefault(emptyList())
@@ -162,6 +168,43 @@ class WeatherRepository(context: Context) {
         }.getOrNull()
     }
 
+    /**
+     * 获取日出/日落时间（Open-Meteo 的 daily 字段，取当天）。
+     * 返回 Pair<日出, 日落>，均为 "HH:mm"；失败返回 null。
+     */
+    private suspend fun loadSunTimes(city: String): Pair<String, String>? {
+        return runCatching {
+            val (lat, lon) = resolveLatLon(city) ?: return@runCatching null
+            val daily = openMeteoApi.forecast(lat, lon).daily ?: return@runCatching null
+            val sunrise = daily.sunrise?.firstOrNull()
+            val sunset = daily.sunset?.firstOrNull()
+            if (sunrise == null || sunset == null) return@runCatching null
+            formatTime(sunrise) to formatTime(sunset)
+        }.getOrNull()
+    }
+
+    /**
+     * 获取未来 24 小时温度 + 降水概率（Open-Meteo），用于趋势图。失败返回空列表。
+     */
+    private suspend fun loadHourly24h(city: String): List<HourlyPoint> {
+        return runCatching {
+            val (lat, lon) = resolveLatLon(city) ?: return@runCatching emptyList()
+            val hourly = openMeteoApi.hourly24h(lat, lon).hourly ?: return@runCatching emptyList()
+            val times = hourly.time ?: return@runCatching emptyList()
+            val temps = hourly.temperature ?: emptyList()
+            val precip = hourly.precipProb ?: emptyList()
+
+            times.mapIndexedNotNull { i, time ->
+                if (i >= temps.size) return@mapIndexedNotNull null
+                HourlyPoint(
+                    hour = formatTime(time),
+                    temperature = temps[i],
+                    precipProb = precip.getOrElse(i) { 0 }
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
     /** 把 Double 温度格式化为整数（四舍五入） */
     private fun formatTemp(v: Double): String = v.roundToInt().toString()
 
@@ -188,7 +231,9 @@ class WeatherRepository(context: Context) {
         queryCity: String,
         forecast: List<DailyForecast>,
         uvIndex: String?,
-        airQuality: Int?
+        airQuality: Int?,
+        sunTimes: Pair<String, String>?,
+        hourly24h: List<HourlyPoint>
     ): WeatherInfo {
         val current = currentCondition?.firstOrNull()
         val area = nearestArea?.firstOrNull()?.areaName?.firstOrNull()?.value
@@ -214,8 +259,11 @@ class WeatherRepository(context: Context) {
             weatherCode = code,
             uvIndex = uvIndex,
             airQuality = airQuality,
+            sunrise = sunTimes?.first,
+            sunset = sunTimes?.second,
             forecast = forecast,
-            hourly = toHourly()
+            hourly = toHourly(),
+            hourly24h = hourly24h
         )
     }
 
@@ -225,6 +273,20 @@ class WeatherRepository(context: Context) {
         val parts = date.split("-")
         return if (parts.size == 3) "${parts[1].toIntOrNull() ?: parts[1]}月${parts[2].toIntOrNull() ?: parts[2]}日"
         else date
+    }
+
+    /**
+     * 把 Open-Meteo 的时间字符串格式化为 "HH:mm"。
+     * 兼容 "2026-12-19T06:52" 与 "2026-12-19T06:52:00" 两种格式。
+     */
+    private fun formatTime(time: String?): String {
+        if (time.isNullOrBlank()) return ""
+        // 取 "T" 之后的时分部分
+        val idx = time.indexOf('T')
+        if (idx >= 0 && idx + 5 <= time.length) {
+            return time.substring(idx + 1, idx + 6)  // "HH:mm"
+        }
+        return time
     }
 
     /** 解析今天（weather[0]）的逐小时预报 */

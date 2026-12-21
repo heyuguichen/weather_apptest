@@ -37,10 +37,25 @@ interface OpenMeteoApi {
     suspend fun forecast(
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
-        @Query("daily") daily: String = "weather_code,temperature_2m_max,temperature_2m_min",
+        @Query("daily") daily: String = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
         @Query("forecast_days") forecastDays: Int = 7,
         @Query("timezone") timezone: String = "auto"
     ): ForecastResponse
+
+    /**
+     * 未来 24 小时逐小时数据（温度 + 降水概率），用于绘制趋势图。
+     * @param latitude 纬度
+     * @param longitude 经度
+     * @param hourly 需要的逐小时字段（逗号分隔）
+     */
+    @GET("v1/forecast")
+    suspend fun hourly24h(
+        @Query("latitude") latitude: Double,
+        @Query("longitude") longitude: Double,
+        @Query("hourly") hourly: String = "temperature_2m,precipitation_probability",
+        @Query("forecast_days") forecastDays: Int = 1,
+        @Query("timezone") timezone: String = "auto"
+    ): HourlyResponse
 
     /**
      * 当前天气附加指标（紫外线指数等）。
@@ -90,7 +105,22 @@ data class DailyData(
     @SerializedName("time") val time: List<String>?,
     @SerializedName("weather_code") val weatherCode: List<Int>?,
     @SerializedName("temperature_2m_max") val tempMax: List<Double>?,
-    @SerializedName("temperature_2m_min") val tempMin: List<Double>?
+    @SerializedName("temperature_2m_min") val tempMin: List<Double>?,
+    @SerializedName("precipitation_probability_max") val precipProbMax: List<Int>?,
+    @SerializedName("sunrise") val sunrise: List<String>?,
+    @SerializedName("sunset") val sunset: List<String>?
+)
+
+/** 逐小时预报响应（温度 + 降水概率，用于趋势图） */
+data class HourlyResponse(
+    @SerializedName("hourly") val hourly: HourlyData?
+)
+
+/** 逐小时数据（数组按时间对齐） */
+data class HourlyData(
+    @SerializedName("time") val time: List<String>?,
+    @SerializedName("temperature_2m") val temperature: List<Double>?,
+    @SerializedName("precipitation_probability") val precipProb: List<Int>?
 )
 
 /** 当前附加指标响应（紫外线等） */

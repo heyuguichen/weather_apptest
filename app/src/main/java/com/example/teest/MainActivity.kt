@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -88,6 +89,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -99,6 +103,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.teest.data.DailyForecast
 import com.example.teest.data.HourlyForecast
+import com.example.teest.data.HourlyPoint
 import com.example.teest.data.WeatherInfo
 import com.example.teest.ui.BackgroundThemes
 import com.example.teest.ui.WeatherIcon
@@ -640,6 +645,18 @@ private fun WeatherContent(weather: WeatherInfo, onRefresh: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
         }
 
+        // 日出日落
+        if (weather.sunrise != null || weather.sunset != null) {
+            SunTimesCard(weather.sunrise, weather.sunset)
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // 24 小时温度/降水趋势图
+        if (weather.hourly24h.isNotEmpty()) {
+            TrendChartCard(weather.hourly24h)
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
         // 未来几天预报
         if (weather.forecast.isNotEmpty()) {
             ForecastCard(weather.forecast)
@@ -764,6 +781,223 @@ private fun HourlyCard(hourly: List<HourlyForecast>) {
             Spacer(modifier = Modifier.height(8.dp))
             hourly.forEach { hour ->
                 HourlyItem(hour)
+            }
+        }
+    }
+}
+
+/** 日出日落卡片 */
+@Composable
+private fun SunTimesCard(sunrise: String?, sunset: String?) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.WbSunny,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "日出日落",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🌅", fontSize = 32.sp)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        sunrise ?: "--",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "日出",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                // 分隔线
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(48.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🌇", fontSize = 32.sp)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        sunset ?: "--",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "日落",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 24 小时温度/降水趋势图卡片 */
+@Composable
+private fun TrendChartCard(points: List<HourlyPoint>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.WaterDrop,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "24 小时趋势",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                // 图例
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(Color(0xFFFF7043), CircleShape)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("温度", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(Color(0xFF42A5F5), CircleShape)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("降水", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            TrendChart(points)
+        }
+    }
+}
+
+/** 用 Canvas 绘制 24 小时温度折线 + 降水柱状图 */
+@Composable
+private fun TrendChart(points: List<HourlyPoint>) {
+    val tempColor = Color(0xFFFF7043)   // 橙色：温度折线
+    val rainColor = Color(0xFF42A5F5)   // 蓝色：降水柱
+    val axisColor = MaterialTheme.colorScheme.outlineVariant
+
+    // 温度范围
+    val temps = points.map { it.temperature }
+    val minT = temps.minOrNull() ?: 0.0
+    val maxT = temps.maxOrNull() ?: 1.0
+    val tempRange = (maxT - minT).takeIf { it > 0.1 } ?: 1.0
+
+    // 降水范围
+    val precipMax = (points.maxOfOrNull { it.precipProb } ?: 0).coerceAtLeast(1)
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+    ) {
+        val w = size.width
+        val h = size.height
+        val chartTop = 12.dp.toPx()      // 顶部留白
+        val chartBottom = h - 20.dp.toPx() // 底部留白给时间轴
+        val chartHeight = chartBottom - chartTop
+
+        if (points.size < 2) return@Canvas
+
+        val stepX = w / (points.size - 1)
+
+        // 绘制降水柱状图（半透明蓝色）
+        val barWidth = stepX * 0.55f
+        points.forEachIndexed { i, p ->
+            val barHeight = (p.precipProb.toFloat() / precipMax) * chartHeight
+            val x = i * stepX
+            drawRect(
+                color = rainColor.copy(alpha = 0.35f),
+                topLeft = androidx.compose.ui.geometry.Offset(x - barWidth / 2, chartBottom - barHeight),
+                size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+            )
+        }
+
+        // 绘制温度折线
+        val path = Path()
+        points.forEachIndexed { i, p ->
+            val x = i * stepX
+            val y = chartTop + ((maxT - p.temperature) / tempRange * chartHeight).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(
+            path = path,
+            color = tempColor,
+            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+        )
+
+        // 绘制温度数据点
+        points.forEachIndexed { i, p ->
+            val x = i * stepX
+            val y = chartTop + ((maxT - p.temperature) / tempRange * chartHeight).toFloat()
+            drawCircle(color = tempColor, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, y))
+        }
+
+        // 时间轴标签（每 6 个点显示一个，避免拥挤）
+        val labelStep = ((points.size + 5) / 6).coerceAtLeast(1)
+        points.forEachIndexed { i, p ->
+            if (i % labelStep == 0) {
+                val x = i * stepX
+                // 用 Compose 文本绘制在 Canvas 上需要 drawContext，这里简单留白，由下方用 Row 显示
+            }
+        }
+    }
+
+    // 时间轴标签（用 Compose 文本，替代 Canvas 内绘制）
+    val labelStep = ((points.size + 5) / 6).coerceAtLeast(1)
+    Row(modifier = Modifier.fillMaxWidth()) {
+        points.forEachIndexed { i, p ->
+            if (i % labelStep == 0) {
+                Text(
+                    p.hour,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
@@ -899,6 +1133,23 @@ private fun DailyCard(day: DailyForecast) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // 降水概率（有数据时显示）
+            if (day.precipProb != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "💧",
+                        fontSize = 11.sp
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text(
+                        "${day.precipProb}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF42A5F5),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
     }
 }

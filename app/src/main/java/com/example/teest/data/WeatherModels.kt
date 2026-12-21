@@ -69,8 +69,11 @@ data class WeatherInfo(
     val weatherCode: Int,       // 天气代码，用于选择图标（0=晴 等）
     val uvIndex: String? = null,     // 紫外线指数，如 "3.7"；无数据为 null
     val airQuality: Int? = null,     // 空气质量 AQI 指数（美国标准）；无数据为 null
+    val sunrise: String? = null,     // 日出时间，如 "06:52"；无数据为 null
+    val sunset: String? = null,      // 日落时间，如 "17:42"；无数据为 null
     val forecast: List<DailyForecast> = emptyList(),  // 未来几天预报
-    val hourly: List<HourlyForecast> = emptyList()    // 今天逐小时预报
+    val hourly: List<HourlyForecast> = emptyList(),   // 今天逐小时预报
+    val hourly24h: List<HourlyPoint> = emptyList()    // 未来 24 小时温度/降水趋势（用于图表）
 )
 
 /** 未来某天的预报（业务模型） */
@@ -79,7 +82,8 @@ data class DailyForecast(
     val condition: String,  // 天气状况
     val minTemp: String,    // 最低温
     val maxTemp: String,    // 最高温
-    val weatherCode: Int    // 天气代码，用于图标
+    val weatherCode: Int,   // 天气代码，用于图标
+    val precipProb: Int? = null  // 降水概率（0-100%）；无数据为 null
 )
 
 /** 逐小时预报（业务模型） */
@@ -87,4 +91,11 @@ data class HourlyForecast(
     val hour: String,       // 时间，如 "14:00"
     val temperature: String,// 温度，如 "8"
     val weatherCode: Int    // 天气代码，用于图标
+)
+
+/** 未来 24 小时趋势点（业务模型，用于绘制温度/降水曲线） */
+data class HourlyPoint(
+    val hour: String,       // 时间，如 "14:00"
+    val temperature: Double,// 温度，摄氏度
+    val precipProb: Int     // 降水概率（0-100%）
 )
